@@ -1,0 +1,962 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quarter Grade GPA Calculator</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #5f6b7a;
+      --line: #d8dde7;
+      --accent: #2364aa;
+      --accent-strong: #184d82;
+      --good: #1f7a4d;
+      --error: #b42318;
+      --warn: #9a5b00;
+      --shadow: 0 10px 30px rgba(23, 32, 51, 0.09);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .gpa-calculator {
+      box-sizing: border-box;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .gpa-calculator *, .gpa-calculator *::before, .gpa-calculator *::after {
+      box-sizing: border-box;
+    }
+
+    .gpa-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      margin-bottom: 18px;
+    }
+
+    .gpa-header h2 {
+      margin: 0 0 6px;
+      font-size: 1.55rem;
+      line-height: 1.2;
+    }
+
+    .gpa-header p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.98rem;
+    }
+
+    .policy-pill {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 0 0 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tab-button {
+      appearance: none;
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-radius: 8px 8px 0 0;
+      background: #eef3f8;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 700;
+      padding: 10px 14px;
+      min-height: 42px;
+    }
+
+    .tab-button.active {
+      background: var(--panel);
+      color: var(--accent-strong);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .field select {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel);
+      color: var(--ink);
+      padding: 8px 10px;
+      font-size: 1rem;
+    }
+
+    .quarter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .need-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .quarter-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .quarter-card h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .point-output {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      min-height: 1.2em;
+    }
+
+    .exam-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+      align-items: end;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .exam-status {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+    }
+
+    .result-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(240px, 0.8fr);
+      gap: 14px;
+      align-items: stretch;
+      margin: 8px 0 16px;
+    }
+
+    .result-main, .scale-panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .need-output {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .combo-table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    .combo-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      min-width: 520px;
+    }
+
+    .combo-table th, .combo-table td {
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .combo-table th {
+      background: #eef3f8;
+      color: var(--ink);
+    }
+
+    .result-label {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.86rem;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .result-value {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .gpa-number {
+      font-size: 2.4rem;
+      line-height: 1;
+      font-weight: 800;
+      color: var(--accent-strong);
+    }
+
+    .letter-grade {
+      font-size: 1.6rem;
+      line-height: 1;
+      font-weight: 800;
+      color: var(--good);
+    }
+
+    .letter-grade.failing {
+      color: var(--error);
+    }
+
+    .formula {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.94rem;
+      margin: 0;
+    }
+
+    .scale-panel h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    .scale-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .scale-list strong {
+      color: var(--ink);
+    }
+
+    .note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .tab-instructions {
+      margin-bottom: 14px;
+    }
+
+    .warning {
+      color: var(--warn);
+      font-weight: 700;
+    }
+
+    .error {
+      color: var(--error);
+      font-weight: 700;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .exam-panel:has(.hidden) .exam-status {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 760px) {
+      .gpa-header, .result-panel {
+        display: block;
+      }
+
+      .policy-pill {
+        display: inline-block;
+        margin-top: 12px;
+        white-space: normal;
+      }
+
+      .controls, .quarter-grid, .exam-panel, .need-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .result-main {
+        margin-bottom: 12px;
+      }
+    }
+
+    @media (max-width: 500px) {
+      .gpa-calculator {
+        padding: 14px;
+      }
+
+      .controls, .quarter-grid, .exam-panel, .need-grid, .scale-list {
+        grid-template-columns: 1fr;
+      }
+
+      .gpa-number {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="gpa-calculator" id="gpaCalculator">
+    <div class="gpa-header">
+      <div>
+        <h2>Quarter Grade GPA Calculator</h2>
+      </div>
+      <div class="policy-pill">PWCS Grading Scale</div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="GPA calculator views">
+      <button class="tab-button active" type="button" id="yearEstimateTab" data-tab-target="yearEstimatePanel" role="tab" aria-selected="true" aria-controls="yearEstimatePanel">Year Grade Estimate</button>
+      <button class="tab-button" type="button" id="needGradeTab" data-tab-target="needGradePanel" role="tab" aria-selected="false" aria-controls="needGradePanel">What do I need to get the grade I want?</button>
+    </div>
+
+    <section class="tab-panel active" id="yearEstimatePanel" role="tabpanel" aria-labelledby="yearEstimateTab">
+    <p class="note tab-instructions">Choose the class weight, enter all four quarter grades, and add final exam or SOL information.</p>
+    <div class="controls">
+      <div class="field">
+        <label for="classWeight">Class type</label>
+        <select id="classWeight">
+          <option value="standard">4.0 standard</option>
+          <option value="plusHalf">Weighted +0.5</option>
+          <option value="plusOne">Weighted +1.0</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="solStatus">I passed the SOL for this class this year.</label>
+        <select id="solStatus">
+          <option value="no">No/Not Applicable</option>
+          <option value="passed">Yes, passed</option>
+          <option value="advanced">Yes, passed advanced</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="quarter-grid" aria-label="Quarter letter grades">
+      <div class="quarter-card">
+        <h3>Quarter 1</h3>
+        <div class="field">
+          <label for="q1">Letter grade</label>
+          <select id="q1" class="grade-input"></select>
+        </div>
+        <div class="point-output" id="q1Points"></div>
+      </div>
+      <div class="quarter-card">
+        <h3>Quarter 2</h3>
+        <div class="field">
+          <label for="q2">Letter grade</label>
+          <select id="q2" class="grade-input"></select>
+        </div>
+        <div class="point-output" id="q2Points"></div>
+      </div>
+      <div class="quarter-card">
+        <h3>Quarter 3</h3>
+        <div class="field">
+          <label for="q3">Letter grade</label>
+          <select id="q3" class="grade-input"></select>
+        </div>
+        <div class="point-output" id="q3Points"></div>
+      </div>
+      <div class="quarter-card">
+        <h3>Quarter 4</h3>
+        <div class="field">
+          <label for="q4">Letter grade</label>
+          <select id="q4" class="grade-input"></select>
+        </div>
+        <div class="point-output" id="q4Points"></div>
+      </div>
+    </div>
+
+    <div class="exam-panel">
+      <div class="field" id="finalExamField">
+        <label for="finalExam">Final exam grade or estimate</label>
+        <select id="finalExam"></select>
+      </div>
+      <div class="exam-status" id="examStatus">Enter all four quarter grades to see final exam requirements.</div>
+    </div>
+
+    <div class="result-panel" aria-live="polite">
+      <div class="result-main">
+        <div class="result-label">Estimated yearlong result</div>
+        <div class="result-value">
+          <span class="gpa-number" id="gpaResult">--</span>
+          <span class="letter-grade" id="letterResult">Enter grades</span>
+        </div>
+        <p class="formula" id="formulaText">Each quarter counts 25% if final-exam exempt. If taking the final, each quarter counts 22.5% and the final counts 10%.</p>
+      </div>
+      <div class="scale-panel">
+        <h3 id="scaleTitle">Final letter scale</h3>
+        <ul class="scale-list" id="scaleList">
+          <li><strong>A</strong> 3.85-4.00</li>
+          <li><strong>A-</strong> 3.50-3.84</li>
+          <li><strong>B+</strong> 3.15-3.49</li>
+          <li><strong>B</strong> 2.85-3.14</li>
+          <li><strong>B-</strong> 2.50-2.84</li>
+          <li><strong>C+</strong> 2.15-2.49</li>
+          <li><strong>C</strong> 1.85-2.14</li>
+          <li><strong>C-</strong> 1.50-1.84</li>
+          <li><strong>D+</strong> 1.15-1.49</li>
+          <li><strong>D</strong> 0.85-1.14</li>
+          <li><strong>D-</strong> 0.35-0.84</li>
+          <li><strong>F</strong> 0.00-0.34</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="note" id="noteText">Weighted D+, D, D-, and F grades are treated as the standard quality points because the policy lists weighted values as N/A for D-range grades and F.</p>
+    </section>
+
+    <section class="tab-panel" id="needGradePanel" role="tabpanel" aria-labelledby="needGradeTab">
+      <p class="note tab-instructions">Choose Quarter grades for marking periods 1, 2, and 3. Then, choose the grade you want for the year. If mathematically possible, it will show you all the possible marking period 4 and final exam grades you'd need to get the grade you want.</p>
+      <div class="controls">
+        <div class="field">
+          <label for="needClassWeight">Class type</label>
+          <select id="needClassWeight">
+            <option value="standard">4.0 standard</option>
+            <option value="plusHalf">Weighted +0.5</option>
+            <option value="plusOne">Weighted +1.0</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="targetGrade">Desired year grade</label>
+          <select id="targetGrade"></select>
+        </div>
+      </div>
+
+      <div class="need-grid" aria-label="Quarter grades already earned">
+        <div class="quarter-card">
+          <h3>Quarter 1</h3>
+          <div class="field">
+            <label for="needQ1">Letter grade</label>
+            <select id="needQ1" class="need-grade-input"></select>
+          </div>
+          <div class="point-output" id="needQ1Points"></div>
+        </div>
+        <div class="quarter-card">
+          <h3>Quarter 2</h3>
+          <div class="field">
+            <label for="needQ2">Letter grade</label>
+            <select id="needQ2" class="need-grade-input"></select>
+          </div>
+          <div class="point-output" id="needQ2Points"></div>
+        </div>
+        <div class="quarter-card">
+          <h3>Quarter 3</h3>
+          <div class="field">
+            <label for="needQ3">Letter grade</label>
+            <select id="needQ3" class="need-grade-input"></select>
+          </div>
+          <div class="point-output" id="needQ3Points"></div>
+        </div>
+      </div>
+
+      <div class="need-output" aria-live="polite">
+        <div class="result-label">Required grades</div>
+        <p class="formula" id="needResultText">Enter Quarter 1-3 grades and a desired year grade.</p>
+        <div class="combo-table-wrap" id="comboTableWrap"></div>
+      </div>
+
+      <p class="note" id="needNoteText">This calculator uses the same quarter and final exam weights as the year grade estimate.</p>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var grades = [
+        { letter: 'A', standard: 4.0, plusHalf: 4.5, plusOne: 5.0 },
+        { letter: 'A-', standard: 3.7, plusHalf: 4.2, plusOne: 4.7 },
+        { letter: 'B+', standard: 3.3, plusHalf: 3.8, plusOne: 4.3 },
+        { letter: 'B', standard: 3.0, plusHalf: 3.5, plusOne: 4.0 },
+        { letter: 'B-', standard: 2.7, plusHalf: 3.2, plusOne: 3.7 },
+        { letter: 'C+', standard: 2.3, plusHalf: 2.8, plusOne: 3.3 },
+        { letter: 'C', standard: 2.0, plusHalf: 2.5, plusOne: 2.7 },
+        { letter: 'C-', standard: 1.7, plusHalf: 2.2, plusOne: 2.7 },
+        { letter: 'D+', standard: 1.3, plusHalf: 1.3, plusOne: 1.3, weightedUnavailable: true },
+        { letter: 'D', standard: 1.0, plusHalf: 1.0, plusOne: 1.0, weightedUnavailable: true },
+        { letter: 'D-', standard: 0.7, plusHalf: 0.7, plusOne: 0.7, weightedUnavailable: true },
+        { letter: 'F', standard: 0.0, plusHalf: 0.0, plusOne: 0.0, weightedUnavailable: true }
+      ];
+
+      var baseFinalScale = [
+        { letter: 'A', min: 3.85, max: 4.00, weighted: true },
+        { letter: 'A-', min: 3.50, max: 3.84, weighted: true },
+        { letter: 'B+', min: 3.15, max: 3.49, weighted: true },
+        { letter: 'B', min: 2.85, max: 3.14, weighted: true },
+        { letter: 'B-', min: 2.50, max: 2.84, weighted: true },
+        { letter: 'C+', min: 2.15, max: 2.49, weighted: true },
+        { letter: 'C', min: 1.85, max: 2.14, weighted: true },
+        { letter: 'C-', min: 1.50, max: 1.84, weighted: true },
+        { letter: 'D+', min: 1.15, max: 1.49, weighted: false },
+        { letter: 'D', min: 0.85, max: 1.14, weighted: false },
+        { letter: 'D-', min: 0.35, max: 0.84, weighted: false },
+        { letter: 'F', min: 0, max: 0.34, weighted: false }
+      ];
+
+      var calculator = document.getElementById('gpaCalculator');
+      var classWeight = document.getElementById('classWeight');
+      var solStatus = document.getElementById('solStatus');
+      var finalExam = document.getElementById('finalExam');
+      var finalExamField = document.getElementById('finalExamField');
+      var inputs = Array.prototype.slice.call(calculator.querySelectorAll('.grade-input'));
+      var gpaResult = document.getElementById('gpaResult');
+      var letterResult = document.getElementById('letterResult');
+      var formulaText = document.getElementById('formulaText');
+      var noteText = document.getElementById('noteText');
+      var examStatus = document.getElementById('examStatus');
+      var scaleTitle = document.getElementById('scaleTitle');
+      var scaleList = document.getElementById('scaleList');
+      var tabButtons = Array.prototype.slice.call(calculator.querySelectorAll('.tab-button'));
+      var tabPanels = Array.prototype.slice.call(calculator.querySelectorAll('.tab-panel'));
+      var needClassWeight = document.getElementById('needClassWeight');
+      var targetGrade = document.getElementById('targetGrade');
+      var needInputs = Array.prototype.slice.call(calculator.querySelectorAll('.need-grade-input'));
+      var needResultText = document.getElementById('needResultText');
+      var needNoteText = document.getElementById('needNoteText');
+      var comboTableWrap = document.getElementById('comboTableWrap');
+
+      function fillGradeOptions(select, blankText) {
+        var blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = blankText;
+        select.appendChild(blank);
+
+        grades.forEach(function (grade) {
+          var option = document.createElement('option');
+          option.value = grade.letter;
+          option.textContent = grade.letter;
+          select.appendChild(option);
+        });
+      }
+
+      function fillTargetOptions(select) {
+        var blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = 'Select desired grade';
+        select.appendChild(blank);
+
+        baseFinalScale.forEach(function (row) {
+          var option = document.createElement('option');
+          option.value = row.letter;
+          option.textContent = row.letter;
+          select.appendChild(option);
+        });
+      }
+
+      function gradeByLetter(letter) {
+        return grades.filter(function (grade) { return grade.letter === letter; })[0];
+      }
+
+      function roundToHundredths(points) {
+        return Math.round((points + Number.EPSILON) * 100) / 100;
+      }
+
+      function weightOffset(weight) {
+        if (weight === 'plusHalf') {
+          return 0.5;
+        }
+        if (weight === 'plusOne') {
+          return 1.0;
+        }
+        return 0;
+      }
+
+      function finalScaleFor(weight) {
+        var offset = weightOffset(weight);
+        var scale = baseFinalScale.map(function (row) {
+          var minOffset = row.weighted && row.letter !== 'C-' ? offset : 0;
+          var maxOffset = row.weighted ? offset : 0;
+          return {
+            letter: row.letter,
+            min: roundToHundredths(row.min + minOffset),
+            max: roundToHundredths(row.max + maxOffset)
+          };
+        });
+
+        scale.forEach(function (row, index) {
+          if (index === 0) {
+            return;
+          }
+          row.max = roundToHundredths(scale[index - 1].min - 0.01);
+        });
+
+        return scale;
+      }
+
+      function finalLetterFor(points, weight) {
+        var roundedPoints = roundToHundredths(points);
+        var scale = finalScaleFor(weight);
+        for (var i = 0; i < scale.length; i += 1) {
+          if (roundedPoints >= scale[i].min) {
+            return scale[i].letter;
+          }
+        }
+        return 'F';
+      }
+
+      function finalScaleRowFor(letter, weight) {
+        var scale = finalScaleFor(weight);
+        return scale.filter(function (row) { return row.letter === letter; })[0];
+      }
+
+      function updateScaleDisplay(weight) {
+        var scale = finalScaleFor(weight);
+        var labels = {
+          standard: 'Final letter scale',
+          plusHalf: 'Final letter scale: weighted +0.5',
+          plusOne: 'Final letter scale: weighted +1.0'
+        };
+
+        scaleTitle.textContent = labels[weight] || labels.standard;
+        scaleList.innerHTML = '';
+
+        scale.forEach(function (row) {
+          var item = document.createElement('li');
+          item.innerHTML = '<strong>' + row.letter + '</strong> ' + row.min.toFixed(2) + '-' + row.max.toFixed(2);
+          scaleList.appendChild(item);
+        });
+      }
+
+      function gradeSummary(items, multiplier) {
+        return items.map(function (item) {
+          return item.label + ' ' + item.points.toFixed(1) + ' x ' + multiplier;
+        }).join(' + ');
+      }
+
+      function setError(message) {
+        gpaResult.textContent = '--';
+        letterResult.textContent = 'Error';
+        letterResult.className = 'letter-grade';
+        formulaText.className = 'formula error';
+        formulaText.textContent = message;
+      }
+
+      function setNote(message, className) {
+        noteText.className = className || 'note';
+        noteText.textContent = message;
+      }
+
+      function setNeedMessage(message, className) {
+        needResultText.className = className || 'formula';
+        needResultText.textContent = message;
+        comboTableWrap.innerHTML = '';
+      }
+
+      function buildComboTable(combos) {
+        var table = document.createElement('table');
+        table.className = 'combo-table';
+        table.innerHTML = '<thead><tr><th>Quarter 4 grade</th><th>Final exam grade</th><th>Estimated year grade</th></tr></thead><tbody></tbody>';
+        var body = table.querySelector('tbody');
+
+        combos.forEach(function (combo) {
+          var row = document.createElement('tr');
+          row.innerHTML = '<td>' + combo.q4 + '</td><td>' + combo.finalExam + '</td><td>' + combo.points.toFixed(2) + ' (' + combo.letter + ')</td>';
+          body.appendChild(row);
+        });
+
+        comboTableWrap.innerHTML = '';
+        comboTableWrap.appendChild(table);
+      }
+
+      function calculateNeedGrade() {
+        var weight = needClassWeight.value;
+        var target = targetGrade.value;
+        var missing = [];
+        var earned = [];
+
+        needInputs.forEach(function (input, index) {
+          var output = document.getElementById(input.id + 'Points');
+          var selected = gradeByLetter(input.value);
+
+          if (selected) {
+            var points = selected[weight];
+            earned.push(points);
+            output.textContent = points.toFixed(1) + ' quality points';
+          } else {
+            missing.push('Q' + (index + 1));
+            output.textContent = '';
+          }
+        });
+
+        if (missing.length || !target) {
+          setNeedMessage('Enter Quarter 1-3 grades and a desired year grade.', 'formula');
+          needNoteText.textContent = 'This calculator uses the same quarter and final exam weights as the year grade estimate.';
+          return;
+        }
+
+        var targetRow = finalScaleRowFor(target, weight);
+        var targetMin = targetRow.min;
+        var earnedTotal = earned.reduce(function (sum, points) { return sum + points; }, 0);
+        var q4OnlyOptions = [];
+        var examCombos = [];
+
+        grades.forEach(function (q4Grade) {
+          var q4Points = q4Grade[weight];
+          var noExamPoints = roundToHundredths((earnedTotal + q4Points) / 4);
+
+          if (noExamPoints >= targetMin) {
+            q4OnlyOptions.push({ q4: q4Grade.letter, points: noExamPoints, letter: finalLetterFor(noExamPoints, weight) });
+          }
+
+          grades.forEach(function (examGrade) {
+            var examPoints = examGrade[weight];
+            var withExamPoints = roundToHundredths((earned[0] * 0.225) + (earned[1] * 0.225) + (earned[2] * 0.225) + (q4Points * 0.225) + (examPoints * 0.10));
+
+            if (withExamPoints >= targetMin) {
+              examCombos.push({
+                q4: q4Grade.letter,
+                finalExam: examGrade.letter,
+                points: withExamPoints,
+                letter: finalLetterFor(withExamPoints, weight)
+              });
+            }
+          });
+        });
+
+        if (target === 'A' && q4OnlyOptions.length) {
+          setNeedMessage('To earn an A without taking the final, the student needs at least a ' + q4OnlyOptions[q4OnlyOptions.length - 1].q4 + ' in Quarter 4.', 'formula');
+          needNoteText.textContent = 'An A year grade qualifies for final exam exemption, so each quarter counts 25%.';
+          return;
+        }
+
+        if (!examCombos.length) {
+          setNeedMessage('It is mathematically impossible to earn a ' + target + ' with the remaining Quarter 4 and final exam grades.', 'formula error');
+          needNoteText.textContent = 'The highest possible combination does not reach the selected final letter scale range.';
+          return;
+        }
+
+        setNeedMessage('These Quarter 4 and final exam combinations can earn at least a ' + target + '.', 'formula');
+        buildComboTable(examCombos);
+        needNoteText.textContent = 'Only mathematically possible combinations are shown. Each quarter counts 22.5%, and the final exam counts 10%.';
+      }
+
+      function calculate() {
+        var weight = classWeight.value;
+        var quarterGrades = [];
+        var missingQuarters = [];
+        var unavailableWeighted = false;
+
+        updateScaleDisplay(weight);
+
+        inputs.forEach(function (input, index) {
+          var output = document.getElementById(input.id + 'Points');
+          var selected = gradeByLetter(input.value);
+
+          if (selected) {
+            var points = selected[weight];
+            quarterGrades.push({ label: 'Q' + (index + 1), points: points, grade: selected });
+            output.textContent = points.toFixed(1) + ' quality points';
+            if (selected.weightedUnavailable && weight !== 'standard') {
+              unavailableWeighted = true;
+            }
+          } else {
+            missingQuarters.push('Q' + (index + 1));
+            output.textContent = '';
+          }
+        });
+
+        formulaText.className = 'formula';
+
+        if (missingQuarters.length) {
+          finalExamField.classList.remove('hidden');
+          examStatus.textContent = 'Enter all four quarter grades before the final exam requirement can be determined.';
+          setError('Please put in grades for every quarter: ' + missingQuarters.join(', ') + '.');
+          setNote('Quarter grades are required because exemption and final weighting depend on the year grade.', 'note warning');
+          return;
+        }
+
+        var quarterAverage = roundToHundredths(quarterGrades.reduce(function (sum, item) {
+          return sum + item.points;
+        }, 0) / quarterGrades.length);
+        var quarterLetter = finalLetterFor(quarterAverage, weight);
+        var examPoints = null;
+        var finalPoints;
+        var noteParts = [];
+        var finalExamGrade;
+        var exemptReason = '';
+        var advancedSol = solStatus.value === 'advanced';
+        var passedSol = solStatus.value === 'passed';
+        var passingForYear = quarterAverage >= 0.35;
+        var solBelowPassingMessage = 'Because the student passed the SOL but is failing for the year, the student must get a high-enough score on the final to pass the class.';
+        var advancedBelowPassingMessage = 'The student needs to raise Quarter 4 Grade. SOLs do not count unless the student passes the class.';
+
+        if (quarterLetter === 'A') {
+          exemptReason = 'The quarter average is an A, so the final exam is exempt.';
+        } else if (passedSol && passingForYear) {
+          exemptReason = 'SOL passed and the year-to-date grade is passing, so the student does not need to take the final and is exempt; however, the student may opt to do the final to raise their grade.';
+        }
+
+        if (advancedSol && !passingForYear) {
+          finalExamField.classList.add('hidden');
+          finalExam.value = '';
+          examStatus.textContent = advancedBelowPassingMessage;
+          setError(advancedBelowPassingMessage);
+          setNote(advancedBelowPassingMessage, 'note warning');
+          return;
+        }
+
+        if (advancedSol) {
+          finalExamField.classList.add('hidden');
+          finalExam.value = '';
+          examPoints = gradeByLetter('A')[weight];
+          finalExamGrade = gradeByLetter('A');
+          finalPoints = quarterGrades.reduce(function (sum, item) {
+            return sum + (item.points * 0.225);
+          }, 0) + (examPoints * 0.10);
+          examStatus.textContent = 'SOL passed advanced: the final exam is counted as 100%.';
+          formulaText.textContent = gradeSummary(quarterGrades, '22.5%') + ' + Final A x 10% = ' + finalPoints.toFixed(2);
+          noteParts.push('SOL passed advanced counts as 100% on the final exam. Each quarter counts 22.5% and the final counts 10%.');
+        } else if (exemptReason) {
+          finalExamField.classList.add('hidden');
+          finalExam.value = '';
+          finalPoints = quarterAverage;
+          examStatus.textContent = exemptReason;
+          formulaText.textContent = gradeSummary(quarterGrades, '25%') + ' = ' + finalPoints.toFixed(2);
+          noteParts.push(exemptReason + ' Each quarter counts 25%.');
+        } else {
+          finalExamField.classList.remove('hidden');
+          finalExamGrade = gradeByLetter(finalExam.value);
+
+          if (!finalExamGrade) {
+            if (passedSol && !passingForYear) {
+              examStatus.textContent = solBelowPassingMessage;
+              setError(solBelowPassingMessage);
+              setNote(solBelowPassingMessage, 'note warning');
+            } else {
+              examStatus.textContent = 'A final exam grade or estimate is required unless the student is exempt.';
+              setError('Please put in a final exam grade or estimate.');
+              setNote('Students below an A must enter a final exam grade unless they qualify for an exemption.', 'note warning');
+            }
+            return;
+          }
+
+          examPoints = finalExamGrade[weight];
+          finalPoints = quarterGrades.reduce(function (sum, item) {
+            return sum + (item.points * 0.225);
+          }, 0) + (examPoints * 0.10);
+          formulaText.textContent = gradeSummary(quarterGrades, '22.5%') + ' + Final ' + examPoints.toFixed(1) + ' x 10% = ' + finalPoints.toFixed(2);
+          if (passedSol && !passingForYear) {
+            examStatus.textContent = solBelowPassingMessage;
+            noteParts.push(solBelowPassingMessage + ' Each quarter counts 22.5% and the final counts 10%.');
+          } else {
+            examStatus.textContent = 'Final exam included: each quarter counts 22.5%, and the final exam counts 10%.';
+            noteParts.push('Final exam included because the student is not exempt. Each quarter counts 22.5% and the final counts 10%.');
+          }
+
+          if (finalExamGrade.weightedUnavailable && weight !== 'standard') {
+            unavailableWeighted = true;
+          }
+        }
+
+        gpaResult.textContent = finalPoints.toFixed(2);
+        letterResult.textContent = finalLetterFor(finalPoints, weight);
+        letterResult.className = 'letter-grade' + (letterResult.textContent === 'F' ? ' failing' : '');
+
+        if (unavailableWeighted) {
+          noteParts.push('The policy lists weighted values as N/A for D-range grades and F, so this calculator uses the standard quality points for those grades.');
+          setNote(noteParts.join(' '), 'note warning');
+        } else {
+          setNote(noteParts.join(' '), 'note');
+        }
+      }
+
+      inputs.forEach(function (input) {
+        fillGradeOptions(input, 'Select grade');
+        input.addEventListener('change', calculate);
+      });
+
+      needInputs.forEach(function (input) {
+        fillGradeOptions(input, 'Select grade');
+        input.addEventListener('change', calculateNeedGrade);
+      });
+
+      fillGradeOptions(finalExam, 'Select final exam grade');
+      fillTargetOptions(targetGrade);
+      finalExam.addEventListener('change', calculate);
+      classWeight.addEventListener('change', calculate);
+      solStatus.addEventListener('change', calculate);
+      needClassWeight.addEventListener('change', calculateNeedGrade);
+      targetGrade.addEventListener('change', calculateNeedGrade);
+
+      tabButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          var targetId = button.getAttribute('data-tab-target');
+
+          tabButtons.forEach(function (otherButton) {
+            var isActive = otherButton === button;
+            otherButton.classList.toggle('active', isActive);
+            otherButton.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          });
+
+          tabPanels.forEach(function (panel) {
+            panel.classList.toggle('active', panel.id === targetId);
+          });
+        });
+      });
+
+      calculate();
+      calculateNeedGrade();
+    }());
+  </script>
+</body>
+</html>
